@@ -89,6 +89,44 @@ class Phase4CAppointmentDepositTest extends TestCase
         ]);
     }
 
+    public function test_new_appointment_accepts_transfer_deposit_without_card_fee(): void
+    {
+        $owner = $this->user('owner');
+        $this->actingAs($owner)->post('/appointments', $this->appointmentPayload($this->user('employee')) + [
+            'has_deposit' => true,
+            'deposit' => ['amount' => '40.25', 'payment_method' => 'transfer'],
+        ])->assertStatus(303);
+        $deposit = AppointmentDeposit::query()->sole();
+        $this->assertSame('transfer', $deposit->payment_method);
+        $this->assertSame('0.00', $deposit->card_fee_amount);
+        $this->assertSame('0.00', $deposit->card_fee_rate);
+        $this->assertSame('40.25', $deposit->net_amount);
+        $this->getJson('/appointments/'.$deposit->appointment_id)->assertOk()
+            ->assertJsonPath('appointment.deposit.payment_method_label', 'Transferencia');
+        $this->assertDatabaseHas('appointment_events', ['appointment_id' => $deposit->appointment_id, 'type' => 'deposit_recorded']);
+    }
+
+    public function test_existing_appointment_accepts_transfer_deposit_and_refund_preserves_method(): void
+    {
+        $owner = $this->user('owner');
+        $appointment = $this->appointmentWithDeposit($owner, '25.00', 'transfer');
+        $this->actingAs($owner)->post('/appointments/'.$appointment->id.'/cancel', $this->terminalPayload('full_refund', operationToken: (string) Str::uuid()))->assertStatus(303);
+        $deposit = $appointment->deposit()->sole();
+        $this->assertSame('transfer', $deposit->payment_method);
+        $this->assertSame('refunded', $deposit->status);
+        $this->assertSame('25.00', $deposit->refunded_amount);
+        $this->assertSame('0.00', $deposit->card_fee_amount);
+    }
+
+    public function test_transfer_deposit_cannot_be_silently_reclassified_on_migration_rollback(): void
+    {
+        $owner = $this->user('owner');
+        $this->appointmentWithDeposit($owner, '25.00', 'transfer');
+        $migration = require database_path('migrations/2026_12_18_000000_allow_transfer_appointment_deposits.php');
+        $this->expectException(RuntimeException::class);
+        $migration->down();
+    }
+
     public function test_card_fee_uses_exact_cents_and_ignores_manipulated_financial_fields(): void
     {
         $owner = $this->user('owner');

@@ -332,6 +332,7 @@ onBeforeUnmount(() => {
                                         :items="[
                                             { title: 'Efectivo', value: 'cash' },
                                             { title: 'Tarjeta', value: 'card' },
+                                            { title: 'Transferencia', value: 'transfer' },
                                         ]"
                                         :error-messages="form.errors['deposit.payment_method']" /></VCol></VRow
                             ><VTextarea

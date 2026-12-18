@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Actions\Appointments\CreateAppointmentAction;
+use App\Models\AppointmentDeposit;
 use App\Support\BusinessHours;
 use App\Support\Money;
 use App\Support\Permissions;
@@ -83,7 +84,7 @@ class AppointmentDetailsResource extends JsonResource
                 'amount' => $deposit->amount,
                 'available_amount' => $this->when($canViewFinancials, $deposit->availableAmount()),
                 'payment_method' => $deposit->payment_method,
-                'payment_method_label' => $deposit->payment_method === 'card' ? 'Tarjeta' : 'Efectivo',
+                'payment_method_label' => AppointmentDeposit::paymentMethodLabel($deposit->payment_method),
                 'status' => $deposit->status,
                 'status_label' => $this->depositStatus($deposit->status),
                 'applied_amount' => $deposit->applied_amount,
@@ -154,7 +155,7 @@ class AppointmentDetailsResource extends JsonResource
             }
         }
         if (array_key_exists('deposit_payment_method', $new)) {
-            $changes[] = $this->change('Método del adelanto', '', $new['deposit_payment_method'] === 'card' ? 'Tarjeta' : 'Efectivo');
+            $changes[] = $this->change('Método del adelanto', '', AppointmentDeposit::paymentMethodLabel($new['deposit_payment_method']));
         }
         if (array_key_exists('deposit_status', $new)) {
             $changes[] = $this->change(

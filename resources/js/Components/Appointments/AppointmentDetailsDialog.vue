@@ -623,6 +623,7 @@ watch(
                                 :items="[
                                     { title: 'Efectivo', value: 'cash' },
                                     { title: 'Tarjeta', value: 'card' },
+                                    { title: 'Transferencia', value: 'transfer' },
                                 ]"
                                 :error-messages="depositForm.errors.payment_method"
                                 :disabled="depositForm.processing" /></VCol

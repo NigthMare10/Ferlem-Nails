@@ -26,7 +26,7 @@ class StoreAppointmentDepositRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'regex:/^(\d{1,10})(?:\.(\d{1,2}))?$/'],
-            'payment_method' => ['required', Rule::in(['cash', 'card'])],
+            'payment_method' => ['required', Rule::in(['cash', 'card', 'transfer'])],
             'note' => ['nullable', 'string', 'max:500'],
         ];
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\Appointments\CheckoutAppointmentAction;
 use App\Actions\Appointments\CreateAppointmentAction;
 use App\Actions\Appointments\RefundAppointmentDepositExcessAction;
+use App\Actions\Reports\BuildSalesSummaryAction;
 use App\Models\Appointment;
 use App\Models\AppointmentDeposit;
 use App\Models\AppointmentEvent;
@@ -744,6 +745,39 @@ class Phase4DAppointmentCheckoutTest extends TestCase
         $this->assertSame('María López', Sale::query()->firstOrFail()->client_name);
         DB::table('appointments')->where('id', $appointment->id)->update(['client_name' => 'Nombre cambiado']);
         $this->assertSame('María López', Sale::query()->firstOrFail()->client_name);
+    }
+
+    public function test_transfer_deposit_is_preserved_in_checkout_receipt_and_report(): void
+    {
+        $owner = $this->user('owner');
+        $appointment = $this->appointment($owner, [$this->line($this->service('Servicio', '100.00'), $this->user('employee'))]);
+        $this->deposit($owner, $appointment, '30.00', 'transfer');
+        $this->get('/sales/new?appointment='.$appointment->id)->assertInertia(fn (Assert $page) => $page
+            ->where('appointment.deposit.payment_method_label', 'Transferencia')->where('appointment.pending_balance', '70.00'));
+        $this->post('/appointments/'.$appointment->id.'/checkout', $this->checkoutPayload($appointment))->assertStatus(303);
+        $sale = Sale::query()->sole();
+        $this->assertSame('100.00', $sale->total);
+        $this->assertSame('0.00', $sale->card_fee_amount);
+        $this->assertSame(['transfer', 'cash'], $sale->payments->pluck('method')->all());
+        $this->assertSame(['30.00', '70.00'], $sale->payments->pluck('amount')->all());
+        $this->get(route('sales.receipt', $sale))->assertInertia(fn (Assert $page) => $page
+            ->where('sale.payments.0.method_label', 'Transferencia')->where('sale.payments.0.amount', '30.00'));
+        $report = app(BuildSalesSummaryAction::class)->execute(['period' => 'today', 'date' => '2026-07-24']);
+        $this->assertSame('30.00', collect($report['payment_distribution'])->firstWhere('method', 'transfer')['amount']);
+        $this->assertSame('100.00', $report['actual']['gross_revenue']);
+    }
+
+    public function test_transfer_deposit_can_cover_entire_sale_without_extra_payment(): void
+    {
+        $owner = $this->user('owner');
+        $appointment = $this->appointment($owner, [$this->line($this->service('Servicio', '100.00'), $this->user('employee'))]);
+        $this->deposit($owner, $appointment, '100.00', 'transfer');
+        $this->post('/appointments/'.$appointment->id.'/checkout', $this->checkoutPayload($appointment))->assertStatus(303);
+        $sale = Sale::query()->sole();
+        $this->assertSame('transfer', $sale->payment_method);
+        $this->assertSame('transfer', $sale->payments()->sole()->method);
+        $this->assertSame('100.00', $sale->net_amount);
+        $this->assertSame('100.00', $appointment->deposit()->sole()->applied_amount);
     }
 
     private function checkoutPayload(Appointment $appointment, ?string $token = null, string $method = 'cash'): array

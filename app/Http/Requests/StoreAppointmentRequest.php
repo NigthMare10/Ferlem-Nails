@@ -53,7 +53,7 @@ class StoreAppointmentRequest extends FormRequest
             'has_deposit' => ['sometimes', 'boolean'],
             'deposit' => [Rule::requiredIf($this->boolean('has_deposit')), 'nullable', 'array'],
             'deposit.amount' => [Rule::requiredIf($this->boolean('has_deposit')), 'nullable', 'regex:/^(\d{1,10})(?:\.(\d{1,2}))?$/'],
-            'deposit.payment_method' => [Rule::requiredIf($this->boolean('has_deposit')), 'nullable', Rule::in(['cash', 'card'])],
+            'deposit.payment_method' => [Rule::requiredIf($this->boolean('has_deposit')), 'nullable', Rule::in(['cash', 'card', 'transfer'])],
             'deposit.note' => ['nullable', 'string', 'max:500'],
         ];
     }

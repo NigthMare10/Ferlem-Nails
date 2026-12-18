@@ -89,7 +89,7 @@ export interface AppointmentDeposit {
     id: number;
     amount: string;
     available_amount?: string;
-    payment_method: 'cash' | 'card';
+    payment_method: 'cash' | 'card' | 'transfer';
     payment_method_label: string;
     status: 'pending' | 'applied' | 'refunded' | 'partially_refunded' | 'retained';
     status_label: string;

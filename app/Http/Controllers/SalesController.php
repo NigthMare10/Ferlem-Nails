@@ -74,7 +74,7 @@ class SalesController extends Controller
                     'amount' => $deposit->amount,
                     'available_amount' => $deposit->availableAmount(),
                     'payment_method' => $deposit->payment_method,
-                    'payment_method_label' => $deposit->payment_method === Sale::PAYMENT_METHOD_CARD ? 'Tarjeta' : 'Efectivo',
+                    'payment_method_label' => AppointmentDeposit::paymentMethodLabel($deposit->payment_method),
                     'card_fee_amount' => $deposit->card_fee_amount,
                 ] : null,
                 'pending_balance' => Money::fromCents(max(0, Money::toCents($appointment->expected_total) - $depositCents)),

@@ -34,7 +34,7 @@ class RecordAppointmentDepositAction
             if ($locked->deposit()->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['deposit' => 'Esta cita ya tiene un adelanto registrado.']);
             }
-            if (! in_array($data['payment_method'] ?? null, [AppointmentDeposit::PAYMENT_METHOD_CASH, AppointmentDeposit::PAYMENT_METHOD_CARD], true)) {
+            if (! in_array($data['payment_method'] ?? null, [AppointmentDeposit::PAYMENT_METHOD_CASH, AppointmentDeposit::PAYMENT_METHOD_CARD, AppointmentDeposit::PAYMENT_METHOD_TRANSFER], true)) {
                 throw ValidationException::withMessages(['payment_method' => 'El método de pago no es válido.']);
             }
 

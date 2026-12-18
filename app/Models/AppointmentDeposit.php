@@ -15,6 +15,8 @@ class AppointmentDeposit extends Model
 
     public const PAYMENT_METHOD_CARD = 'card';
 
+    public const PAYMENT_METHOD_TRANSFER = 'transfer';
+
     public const CARD_FEE_RATE = '4.00';
 
     public const STATUS_PENDING = 'pending';
@@ -53,6 +55,15 @@ class AppointmentDeposit extends Model
             }
         });
         static::deleting(fn () => throw new LogicException('Los adelantos no pueden eliminarse.'));
+    }
+
+    public static function paymentMethodLabel(string $method): string
+    {
+        return match ($method) {
+            self::PAYMENT_METHOD_CARD => 'Tarjeta',
+            self::PAYMENT_METHOD_TRANSFER => 'Transferencia',
+            default => 'Efectivo',
+        };
     }
 
     public static function feeSnapshot(string $amount, string $paymentMethod): array
