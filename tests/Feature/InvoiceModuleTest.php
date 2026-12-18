@@ -81,6 +81,30 @@ class InvoiceModuleTest extends TestCase
         $this->assertStringContainsString("canAny(['sales.view_own', 'sales.view_all'])", $home);
     }
 
+    public function test_invoice_table_does_not_paginate_a_server_page_again(): void
+    {
+        $component = file_get_contents(resource_path('js/Pages/Invoices/Index.vue'));
+        $this->assertMatchesRegularExpression('/<VDataTable\b[^>]*:items-per-page="-1"[^>]*>/', $component);
+    }
+
+    public function test_invoice_server_pages_preserve_all_records_and_date_filters(): void
+    {
+        $owner = $this->user('owner');
+        for ($i = 1; $i <= 43; $i++) {
+            $this->sale($owner, 'SL-PAGE-'.$i, 'Clienta '.$i, $i > 30 ? '2026-12-17 10:00:00' : '2026-12-16 10:00:00');
+        }
+        $this->actingAs($owner)->get('/invoices')->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 20)->where('invoices.meta.total', 43)
+            ->where('invoices.data.0.sale_number', 'SL-PAGE-43')->where('invoices.data.19.sale_number', 'SL-PAGE-24'));
+        $this->get('/invoices?page=2')->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 20)->where('invoices.meta.current_page', 2)
+            ->where('invoices.data.0.sale_number', 'SL-PAGE-23')->where('invoices.data.19.sale_number', 'SL-PAGE-4'));
+        $this->get('/invoices?page=3')->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 3)->where('invoices.data.0.sale_number', 'SL-PAGE-3')->where('invoices.data.2.sale_number', 'SL-PAGE-1'));
+        $this->get('/invoices?date_from=2026-12-17&date_to=2026-12-17')->assertInertia(fn (Assert $page) => $page
+            ->has('invoices.data', 13)->where('invoices.meta.total', 13)->where('invoices.meta.last_page', 1));
+    }
+
     public function test_owner_and_administrator_see_all_while_employee_sees_only_own(): void
     {
         $owner = $this->user('owner');
